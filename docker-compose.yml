@@ -1,0 +1,39 @@
+services:
+  # -------------------
+  # Redis
+  # -------------------
+  redis:
+    image: redis:latest
+    container_name: redis
+    restart: always
+    command: redis-server --save 60 1 --loglevel warning
+    ports:
+      - "6379:6379" # expõe o redis na porta 6379
+    volumes:
+      - ./redis/data:/data
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # --------------------
+  # Ministack (AWS emulator)
+  # --------------------
+
+  ministack:
+    image: ministackorg/ministack:full
+    container_name: aws
+    restart: always
+    ports:
+      - "4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - REDIS_HOST=redis
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  redis_data:
