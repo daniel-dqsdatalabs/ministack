@@ -1,6 +1,6 @@
 [project]
 name = "ministack"
-version = "0.1.0"
+version = "0.2.0"
 authors = [
     { name="Daniel Santos", email="daniel@dqsdatalabs.com" }
 ]
@@ -57,7 +57,7 @@ line-ending = "auto"
 
 [tool.commitizen]
 name = "cz_conventional_commits"
-version = "0.1.0"
+version = "0.2.0"
 version_scheme = "semver"
 version_provider = "pep621"
 tag_format = "v$version"
