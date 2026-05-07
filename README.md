@@ -11,6 +11,8 @@ Cada classe `*Wrapper` esconde a complexidade do `boto3` por trás de métodos d
 - **boto3** para chamar o Ministack
 - **Ministack** rodando em `http://localhost:4566` via Docker Compose
 - **pytest + pytest-mock** para os testes unitários
+- **ruff** para lint e formatação
+- **commitizen** para Conventional Commits + versionamento semver automático
 
 ## Setup
 
@@ -21,7 +23,10 @@ docker compose up -d ministack
 # 2. Instalar dependências
 uv sync
 
-# 3. Rodar a suíte de testes
+# 3. Instalar git hooks locais (commit-msg + post-commit)
+./scripts/install_git_hooks.sh
+
+# 4. Rodar a suíte de testes
 uv run pytest
 ```
 
@@ -113,3 +118,70 @@ uv run pytest -k "create_bucket"           # por nome
 ```
 
 Os testes não tocam o Ministack — `Client.build_client` é substituído por um `MagicMock` na fixture `boto3_client` do `conftest.py`. Cada teste valida o caminho feliz: que o método chama a operação boto3 correta com os kwargs esperados e devolve o dado certo.
+
+## Lint e formatação
+
+Configuração do ruff em `pyproject.toml` (line-length 100, target `py313`, regras `E,W,F,I,B,UP,SIM,C4,N,RUF`).
+
+```bash
+uv run ruff check .                # lint
+uv run ruff check . --fix          # lint com auto-fix
+uv run ruff format .               # formatar
+uv run ruff format . --check       # checar formatação sem alterar
+```
+
+## Commits e versionamento
+
+O projeto adota [Conventional Commits](https://www.conventionalcommits.org/) e versionamento semver gerenciado pelo [commitizen](https://commitizen-tools.github.io/commitizen/). A versão fica em `pyproject.toml` (campo `[project].version`) e é atualizada automaticamente a partir do histórico de commits.
+
+### Hooks instalados por `scripts/install_git_hooks.sh`
+
+- **commit-msg** — valida que toda mensagem segue Conventional Commits. Commits fora do padrão são rejeitados.
+- **post-commit** — apenas imprime um lembrete quando há commits acumulados desde a última tag, sugerindo rodar o bump. Não bumpa automaticamente para evitar loops e poluição do histórico.
+
+### Formato de commit
+
+```
+<tipo>(<escopo opcional>): <descrição curta>
+
+[corpo opcional]
+
+[footer opcional, ex: BREAKING CHANGE: ...]
+```
+
+Tipos comuns: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `build`, `ci`.
+
+Exemplos:
+
+```bash
+git commit -m "feat(s3): add presigned_url helper"
+git commit -m "fix(kinesis): handle empty shard list"
+git commit -m "chore: bump boto3"
+```
+
+Para escrever o commit interativamente seguindo o padrão:
+
+```bash
+uv run cz commit
+```
+
+### Liberar uma nova versão
+
+`scripts/bump_version.sh` analisa os commits desde a última tag, decide se o bump é **MAJOR / MINOR / PATCH** (com base nos tipos `feat`, `fix`, `BREAKING CHANGE`), atualiza `pyproject.toml`, gera/atualiza `CHANGELOG.md` e cria a tag git `vX.Y.Z`.
+
+```bash
+./scripts/bump_version.sh                       # bump automático
+./scripts/bump_version.sh --dry-run             # mostra o que seria feito
+./scripts/bump_version.sh --increment MINOR     # forçar tipo de bump
+
+# Publicar a tag e o commit de release
+git push --follow-tags
+```
+
+Comandos úteis do commitizen direto:
+
+```bash
+uv run cz version --project        # versão atual
+uv run cz changelog                # gerar CHANGELOG sem bumpar
+uv run cz check --rev-range HEAD~5..HEAD   # validar últimos commits
+```

@@ -11,3 +11,6 @@ wheels/
 .cursor 
 .history
 .pytest_cache
+.ruff_cache
+*.lock
+*.DS_Store
